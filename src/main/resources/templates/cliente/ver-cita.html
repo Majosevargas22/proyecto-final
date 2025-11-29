@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle de Cita</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>Detalle de la cita</h3>
+        <a th:href="@{/cliente/perfil}" class="btn btn-outline-secondary">Volver al perfil</a>
+    </div>
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Información general</h5>
+            <p><strong>Fecha:</strong> <span th:text="${#temporals.format(cita.fecha, 'dd/MM/yyyy')}"></span></p>
+            <p><strong>Hora:</strong> <span th:text="${#temporals.format(cita.hora, 'hh:mm a')}"></span></p>
+            <p><strong>Estado:</strong>
+                <span class="badge"
+                      th:classappend="${cita.estado == T(co.edu.usco.pw.spring_restful_swagger.model.EstadoCita).PENDIENTE} ? ' bg-warning text-dark' :
+                                     (${cita.estado == T(co.edu.usco.pw.spring_restful_swagger.model.EstadoCita).CONFIRMADA} ? ' bg-success text-white' :
+                                      (${cita.estado == T(co.edu.usco.pw.spring_restful_swagger.model.EstadoCita).COMPLETADA} ? ' bg-primary text-white' : ' bg-danger text-white'))"
+                      th:text="${cita.estado}"></span>
+            </p>
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <h6>Doctor responsable</h6>
+                    <p><strong th:if="${cita.doctor != null}" th:text="${cita.doctor.nombreCompleto}"></strong>
+                        <span th:if="${cita.doctor == null}">Doctor sin asignar</span></p>
+                    <p class="text-muted" th:if="${cita.doctor?.detalleDoctor?.especialidadPrincipal}">Especialidad: <span th:text="${cita.doctor.detalleDoctor.especialidadPrincipal}"></span></p>
+                    <p class="text-muted" th:if="${cita.doctor?.detalleDoctor?.correoElectronico}">Correo: <span th:text="${cita.doctor.detalleDoctor.correoElectronico}"></span></p>
+                    <p class="text-muted" th:if="${cita.doctor?.detalleDoctor?.telefono}">Teléfono: <span th:text="${cita.doctor.detalleDoctor.telefono}"></span></p>
+                    <p class="text-muted" th:if="${cita.doctor?.detalleDoctor?.direccionConsultorio}">Consultorio: <span th:text="${cita.doctor.detalleDoctor.direccionConsultorio}"></span></p>
+                </div>
+                <div class="col-md-6">
+                    <h6>Servicios y notas</h6>
+                    <ul class="list-group mb-3">
+                        <li th:each="servicio : ${cita.servicios}" class="list-group-item d-flex justify-content-between align-items-center">
+                            <span th:text="${servicio.servicio.nombre}"></span>
+                            <span class="badge bg-secondary" th:text="${servicio.cantidad} + 'x'">1x</span>
+                        </li>
+                        <li th:if="${#lists.isEmpty(cita.servicios)}" class="list-group-item text-muted">Sin servicios asignados</li>
+                    </ul>
+                    <p><strong>Motivo:</strong> <span th:text="${cita.motivo ?: 'No registrado'}"></span></p>
+                    <p><strong>Observaciones:</strong> <span th:text="${cita.observaciones ?: 'No se han agregado observaciones'}"></span></p>
+                    <p><strong>Diagnóstico:</strong> <span th:text="${cita.diagnostico ?: 'Pendiente'}"></span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

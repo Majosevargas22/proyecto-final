@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Perfil - Cliente</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <link th:href="@{/css/estilos.css}" rel="stylesheet">
+    <style>
+        .profile-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            border-radius: 0.5rem;
+        }
+        
+        .profile-img {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            border: 5px solid white;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+        }
+        
+        .stat-card {
+            border-left: 4px solid var(--primary);
+            transition: transform 0.2s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .nav-pills .nav-link {
+            color: var(--dark);
+            border-radius: 0.25rem;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .nav-pills .nav-link.active, 
+        .nav-pills .show > .nav-link {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+        }
+
+        .welcome-label {
+            font-size: 1.35rem;
+            color: rgba(255, 255, 255, 0.95);
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+
+        .profile-name {
+            font-size: 2.75rem;
+            color: rgba(255, 255, 255, 0.98);
+            font-weight: 700;
+            text-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+    </style>
+</head>
+<body class="admin-dashboard">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="p-4">
+            <h4 class="text-center mb-4">
+                <i class="fas fa-hospital me-2"></i>Clínica
+            </h4>
+            <hr>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/cliente/dashboard}">
+                        <i class="fas fa-tachometer-alt me-2"></i> Inicio
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/cliente/mis-citas}">
+                        <i class="fas fa-calendar-alt me-2"></i> Mis Citas
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" th:href="@{/cliente/perfil}">
+                        <i class="fas fa-user me-2"></i> Mi Perfil
+                    </a>
+                </li>
+                <li class="nav-item mt-4">
+                    <form th:action="@{/logout}" method="post">
+                        <button type="submit" class="btn btn-outline-light w-100">
+                            <i class="fas fa-sign-out-alt me-2"></i> Cerrar Sesión
+                        </button>
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Navbar -->
+        <nav class="navbar navbar-expand-lg navbar-light mb-4">
+            <div class="container-fluid">
+                <h5 class="mb-0">
+                    <i class="fas fa-user me-2"></i>Mi Perfil
+                </h5>
+            </div>
+        </nav>
+
+        <!-- Alertas -->
+        <div th:if="${success != null}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        
+        <div th:if="${error != null}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <!-- Encabezado del Perfil -->
+        <div class="profile-header text-center mb-5">
+            <div class="container">
+                <div class="row align-items-center">
+                    <div class="col-md-2 text-md-start">
+                        <img th:src="@{'https://ui-avatars.com/api/?name=' + ${usuario.nombre} + '+' + ${usuario.apellido} + '&background=random'}"
+                             alt="Foto de perfil"
+                             class="profile-img rounded-circle mb-3 mb-md-0">
+                    </div>
+                    <div class="col-md-7 text-md-start">
+                        <p class="welcome-label profile-name mb-1">Bienvenido, <span class="fw-semibold" th:text="${usuario.nombreCompleto}">Paciente</span></p>
+                        <p class="mb-2" th:text="${detallePaciente.email}">johndoe@example.com</p>
+                        <span class="badge bg-light text-primary" th:text="${detallePaciente.telefono}">+1 234 567 890</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="row">
+                <!-- Menú lateral -->
+                <div class="col-lg-3 mb-4">
+                    <div class="card">
+                        <div class="card-body p-0">
+                            <div class="list-group list-group-flush">
+                                <a href="#informacion-personal" 
+                                   class="list-group-item list-group-item-action active" 
+                                   data-bs-toggle="list">
+                                    <i class="fas fa-user-edit me-2"></i>Información Personal
+                                </a>
+                                <a href="#seguridad" 
+                                   class="list-group-item list-group-item-action" 
+                                   data-bs-toggle="list">
+                                    <i class="fas fa-lock me-2"></i>Seguridad
+                                </a>
+                                <a href="#preferencias" 
+                                   class="list-group-item list-group-item-action" 
+                                   data-bs-toggle="list">
+                                    <i class="fas fa-cog me-2"></i>Preferencias
+                                </a>
+                                <a href="#historial" 
+                                   class="list-group-item list-group-item-action" 
+                                   data-bs-toggle="list">
+                                    <i class="fas fa-history me-2"></i>Historial Médico
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card mt-4">
+                        <div class="card-body text-center">
+                            <div class="mb-3">
+                                <i class="fas fa-calendar-check fa-3x text-primary mb-3"></i>
+                                <h5>Próxima Cita</h5>
+                                <p class="mb-1" th:if="${proximaCita != null}">
+                                    <strong th:text="${#temporals.format(proximaCita.fecha, 'dd/MM/yyyy')} + ' a las ' + ${proximaCita.hora}">15/11/2023 a las 14:30</strong>
+                                </p>
+                                <div th:if="${proximaCita != null}">
+                                    <p class="mb-1">
+                                        <strong class="text-muted">Servicios:</strong>
+                                        <span th:each="servicion : ${proximaCita.servicios}" th:text="${servicion.servicio.nombre}"></span>
+                                        <span th:if="${#lists.isEmpty(proximaCita.servicios)}" class="text-muted">Sin servicios asignados</span>
+                                    </p>
+                                    <p class="mb-0" th:text="${proximaCita.doctor != null} ? ('Dr. ' + ${proximaCita.doctor.nombreCompleto}) : 'Doctor por asignar'"></p>
+                                </div>
+                                <p class="text-muted mt-2" th:if="${proximaCita == null}">No tiene citas programadas</p>
+                                <a th:if="${proximaCita != null}" th:href="@{/cliente/citas/{id}(id=${proximaCita.id})}" class="btn btn-sm btn-outline-primary mt-2">Ver Detalles</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Contenido -->
+                <div class="col-lg-9">
+                    <div class="tab-content">
+                        <!-- Información Personal del Paciente -->
+                        <div class="tab-pane fade show active" id="informacion-personal">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Información Personal</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row mb-4">
+                                        <div class="col-md-6">
+                                            <div class="border rounded p-3 mb-3 bg-light">
+                                                <span class="text-muted small">Nombre completo</span>
+                                                <p class="mb-0 fw-bold" th:text="${usuario.nombreCompleto}"></p>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="border rounded p-3 mb-3 bg-light">
+                                                <span class="text-muted small">Documento de identidad</span>
+                                                <p class="mb-0 fw-bold" th:text="${detallePaciente.documentoIdentidad}"></p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row mb-4">
+                                        <div class="col-md-4">
+                                            <div class="border rounded p-3 bg-light mb-3">
+                                                <span class="text-muted small">Tipo de sangre</span>
+                                                <p class="mb-0 fw-bold" th:text="${detallePaciente.tipoSangre}"></p>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="border rounded p-3 bg-light mb-3">
+                                                <span class="text-muted small">EPS</span>
+                                                <p class="mb-0 fw-bold" th:text="${detallePaciente.eps}"></p>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="border rounded p-3 bg-light mb-3">
+                                                <span class="text-muted small">Género</span>
+                                                <p class="mb-0 fw-bold" th:text="${detallePaciente.genero}"></p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <form th:action="@{/cliente/perfil/actualizar}" method="post" class="needs-validation" novalidate>
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                        <div class="row g-3">
+                                            <div class="col-md-4">
+                                                <label class="form-label">Correo electrónico</label>
+                                                <input type="email" class="form-control" name="email" th:value="${detallePaciente.email}" required>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label">Teléfono principal</label>
+                                                <input type="text" class="form-control" name="telefono" th:value="${detallePaciente.telefono}" required>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label">Dirección</label>
+                                                <input type="text" class="form-control" name="direccion" th:value="${detallePaciente.direccion}" required>
+                                            </div>
+                                        </div>
+                                        <div class="text-end mt-3">
+                                            <button type="submit" class="btn btn-primary">Guardar datos</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Seguridad -->
+                        <div class="tab-pane fade" id="seguridad">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Cambiar Contraseña</h5>
+                                </div>
+                                <div class="card-body">
+                                    <form id="formContrasena" th:action="@{/cliente/perfil/cambiar-contrasena}" method="post" class="needs-validation" novalidate>
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                        <div class="mb-3">
+                                            <label for="contrasenaActual" class="form-label">Contraseña actual</label>
+                                            <input type="password" class="form-control" id="contrasenaActual" name="contrasenaActual" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="nuevaContrasena" class="form-label">Nueva contraseña</label>
+                                            <input type="password" class="form-control" id="nuevaContrasena" name="nuevaContrasena" minlength="8" required>
+                                            <div class="form-text">Debe tener al menos 8 caracteres</div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="confirmarContrasena" class="form-label">Confirmar nueva contraseña</label>
+                                            <input type="password" class="form-control" id="confirmarContrasena" name="confirmarContrasena" minlength="8" required>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-save me-1"></i> Cambiar contraseña
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                            
+                            <!-- Autenticación de Dos Factores -->
+                            <div class="card mt-4">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">Autenticación de Dos Factores</h5>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="2faToggle" style="width: 3em; height: 1.5em;">
+                                        <label class="form-check-label" for="2faToggle">
+                                            <span id="2faStatus">Desactivado</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <p>Proteja su cuenta habilitando la autenticación de dos factores. Se le pedirá que ingrese un código de verificación adicional al iniciar sesión.</p>
+                                    <div id="2faSetup" class="text-center py-4" style="display: none;">
+                                        <img src="https://via.placeholder.com/200x200" alt="Código QR" class="img-fluid mb-3">
+                                        <p class="mb-3">Escanee este código QR con su aplicación de autenticación (como Google Authenticator o Authy)</p>
+                                        <div class="d-flex justify-content-center">
+                                            <div class="input-group w-auto">
+                                                <input type="text" class="form-control text-center" placeholder="Código de verificación" style="letter-spacing: 0.5em;">
+                                                <button class="btn btn-primary">Verificar</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Preferencias -->
+                        <div class="tab-pane fade" id="preferencias">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Preferencias de Notificaciones</h5>
+                                </div>
+                                <div class="card-body">
+                                    <form id="formPreferencias" th:action="@{/cliente/perfil/preferencias}" method="post">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                        
+                                        <div class="mb-4">
+                                            <h6 class="mb-3">Notificaciones por Correo Electrónico</h6>
+                                            
+                                            <div class="form-check form-switch mb-3">
+                                                <input class="form-check-input" type="checkbox" id="notifCitas" name="notifCitas" checked>
+                                                <label class="form-check-label" for="notifCitas">
+                                                    Recordatorios de citas
+                                                </label>
+                                                <div class="form-text">Recibir recordatorios de sus citas programadas</div>
+                                            </div>
+                                            
+                                            <div class="form-check form-switch mb-3">
+                                                <input class="form-check-input" type="checkbox" id="notifPromociones" name="notifPromociones" checked>
+                                                <label class="form-check-label" for="notifPromociones">
+                                                    Promociones y ofertas
+                                                </label>
+                                                <div class="form-text">Recibir información sobre promociones y descuentos</div>
+                                            </div>
+                                            
+                                            <div class="form-check form-switch mb-3">
+                                                <input class="form-check-input" type="checkbox" id="notifNoticias" name="notifNoticias">
+                                                <label class="form-check-label" for="notifNoticias">
+                                                    Boletín informativo
+                                                </label>
+                                                <div class="form-text">Recibir noticias y actualizaciones de la clínica</div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="mb-4">
+                                            <h6 class="mb-3">Notificaciones por Mensaje de Texto</h6>
+                                            
+                                            <div class="form-check form-switch mb-3">
+                                                <input class="form-check-input" type="checkbox" id="smsRecordatorios" name="smsRecordatorios" checked>
+                                                <label class="form-check-label" for="smsRecordatorios">
+                                                    Recordatorios de citas
+                                                </label>
+                                                <div class="form-text">Recibir recordatorios por mensaje de texto</div>
+                                            </div>
+                                            
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="smsPromociones" name="smsPromociones">
+                                                <label class="form-check-label" for="smsPromociones">
+                                                    Promociones especiales
+                                                </label>
+                                                <div class="form-text">Recibir promociones por mensaje de texto</div>
+                                            </div>
+                                        </div>
+                                        
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-save me-1"></i> Guardar Preferencias
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                            
+                            <!-- Preferencias de Idioma -->
+                            <div class="card mt-4">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Preferencias de Idioma</h5>
+                                </div>
+                                <div class="card-body">
+                                    <form id="formIdioma" th:action="@{/cliente/perfil/idioma}" method="post">
+                                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                        
+                                        <div class="mb-3">
+                                            <label for="idioma" class="form-label">Idioma Preferido</label>
+                                            <select class="form-select" id="idioma" name="idioma">
+                                                <option value="es" selected>Español</option>
+                                                <option value="en">English</option>
+                                                <option value="fr">Français</option>
+                                                <option value="pt">Português</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-save me-1"></i> Guardar Cambios
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Historial Médico -->
+                        <div class="tab-pane fade" id="historial">
+                            <div class="card">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">Mi Historial Médico</h5>
+                                    <a th:href="@{/cliente/perfil/reporte}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                        <i class="fas fa-print me-1"></i> Imprimir
+                                    </a>
+                                </div>
+                                <div class="card-body">
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Su historial médico está disponible para su revisión. Para obtener una copia impresa, haga clic en el botón "Imprimir".
+                                    </div>
+                                    
+                                    <h6 class="mt-4 mb-3">Resumen de Salud</h6>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <ul class="list-group list-group-flush">
+                                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                    Grupo Sanguíneo
+                                                    <span class="badge bg-primary rounded-pill">O+</span>
+                                                </li>
+                                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                    Alergias
+                                                    <span class="text-muted">Ninguna registrada</span>
+                                                </li>
+                                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                    Condiciones Crónicas
+                                                    <span class="text-muted">Ninguna registrada</span>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <ul class="list-group list-group-flush">
+                                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                    Medicamentos Actuales
+                                                    <span class="text-muted">Ninguno registrado</span>
+                                                </li>
+                                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                    Cirugías Previas
+                                                    <span class="text-muted">Ninguna registrada</span>
+                                                </li>
+                                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                    Última Actualización
+                                                    <span>15/11/2023</span>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    
+                                    <h6 class="mt-5 mb-3">Historial de Citas</h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Fecha</th>
+                                                    <th>Hora</th>
+                                                    <th>Médico</th>
+                                                    <th>Servicios</th>
+                                                    <th>Estado</th>
+                                                    <th>Acciones</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:each="cita : ${historialCitas}">
+                                                    <td th:text="${cita.fecha != null ? #temporals.format(cita.fecha, 'dd/MM/yyyy') : '-'}"></td>
+                                                    <td th:text="${cita.hora != null ? #temporals.format(cita.hora, 'hh:mm a') : '-'}"></td>
+                                                    <td>
+                                                        <span th:if="${cita.doctor != null}" th:text="${cita.doctor.nombreCompleto}"></span>
+                                                        <span th:if="${cita.doctor == null}">Doctor no asignado</span>
+                                                    </td>
+                                                    <td>
+                                                        <ul class="list-unstyled mb-0">
+                                                            <li th:each="servicio : ${cita.servicios}" th:text="${servicio.servicio.nombre}"></li>
+                                                        </ul>
+                                                        <span th:if="${#lists.isEmpty(cita.servicios)}" class="text-muted">Sin servicios</span>
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge"
+                                                              th:classappend="${cita.estado == T(co.edu.usco.pw.spring_restful_swagger.model.EstadoCita).PENDIENTE} ? ' bg-warning text-dark' :
+                                                                            (${cita.estado == T(co.edu.usco.pw.spring_restful_swagger.model.EstadoCita).CONFIRMADA} ? ' bg-success text-white' :
+                                                                             (${cita.estado == T(co.edu.usco.pw.spring_restful_swagger.model.EstadoCita).COMPLETADA} ? ' bg-primary text-white' : ' bg-danger text-white'))"
+                                                              th:text="${cita.estado}"></span>
+                                                    </td>
+                                                    <td>
+                                                        <a class="btn btn-sm btn-outline-primary"
+                                                           th:href="@{/cliente/citas/{id}(id=${cita.id})}">
+                                                            <i class="fas fa-eye"></i>
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                                <tr th:if="${#lists.isEmpty(historialCitas)}">
+                                                    <td colspan="6" class="text-center text-muted">No hay historial médico registrado todavía.</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    
+                                    <div class="d-flex justify-content-center mt-4">
+                                        <nav aria-label="Paginación">
+                                            <ul class="pagination">
+                                                <li class="page-item disabled">
+                                                    <a class="page-link" href="#" tabindex="-1" aria-disabled="true">Anterior</a>
+                                                </li>
+                                                <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                                                <li class="page-item"><a class="page-link" href="#">2</a></li>
+                                                <li class="page-item"><a class="page-link" href="#">3</a></li>
+                                                <li class="page-item">
+                                                    <a class="page-link" href="#">Siguiente</a>
+                                                </li>
+                                            </ul>
+                                        </nav>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Editar Foto -->
+    <div class="modal fade" id="editarFotoModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Cambiar Foto de Perfil</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-4">
+                        <img id="fotoPreview" src="https://ui-avatars.com/api/?name=John+Doe&background=random" 
+                             alt="Vista previa" class="img-fluid rounded-circle" style="width: 200px; height: 200px; object-fit: cover;">
+                    </div>
+                    <form id="formFoto" th:action="@{/cliente/perfil/foto}" method="post" enctype="multipart/form-data">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                        <div class="mb-3">
+                            <label for="foto" class="form-label">Seleccionar Imagen</label>
+                            <input class="form-control" type="file" id="foto" name="foto" accept="image/*" required>
+                            <div class="form-text">Formatos aceptados: JPG, PNG. Tamaño máximo: 5MB</div>
+                        </div>
+                        <div class="d-flex justify-content-end">
+                            <button type="button" class="btn btn-outline-secondary me-2" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Mostrar vista previa de la imagen seleccionada
+        document.getElementById('foto')?.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('fotoPreview').src = e.target.result;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        // Toggle para la autenticación de dos factores
+        document.getElementById('2faToggle')?.addEventListener('change', function() {
+            const status = document.getElementById('2faStatus');
+            const setupDiv = document.getElementById('2faSetup');
+            
+            if (this.checked) {
+                status.textContent = 'Activado';
+                status.classList.remove('text-muted');
+                status.classList.add('text-success');
+                setupDiv.style.display = 'block';
+            } else {
+                status.textContent = 'Desactivado';
+                status.classList.remove('text-success');
+                status.classList.add('text-muted');
+                setupDiv.style.display = 'none';
+            }
+        });
+        
+        // Función para habilitar/deshabilitar campos del formulario de información
+        function editarInformacion() {
+            const form = document.getElementById('formInformacion');
+            const inputs = form.querySelectorAll('input, select, textarea');
+            const botonesEdicion = document.getElementById('botonesEdicion');
+            
+            inputs.forEach(input => {
+                if (input.type !== 'hidden') {
+                    input.disabled = false;
+                }
+            });
+            
+            botonesEdicion.classList.remove('d-none');
+            botonesEdicion.classList.add('d-block');
+        }
+        
+        function cancelarEdicion() {
+            const form = document.getElementById('formInformacion');
+            const inputs = form.querySelectorAll('input, select, textarea');
+            const botonesEdicion = document.getElementById('botonesEdicion');
+            
+            inputs.forEach(input => {
+                if (input.type !== 'hidden') {
+                    input.disabled = true;
+                }
+            });
+            
+            botonesEdicion.classList.remove('d-block');
+            botonesEdicion.classList.add('d-none');
+            
+            // Recargar la página para descartar cambios
+            window.location.reload();
+        }
+        
+        // Función para mostrar/ocultar contraseña
+        function togglePassword(id) {
+            const input = document.getElementById(id);
+            const icon = event.currentTarget.querySelector('i');
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+        
+        // Validación de contraseña
+        function validarContrasena() {
+            const password = document.getElementById('nuevaContrasena');
+            const confirm = document.getElementById('confirmarContrasena');
+            
+            // Validar que las contraseñas coincidan
+            if (password.value !== confirm.value) {
+                confirm.setCustomValidity('Las contraseñas no coinciden');
+            } else {
+                confirm.setCustomValidity('');
+            }
+            
+            // Validar fortaleza de la contraseña
+            const hasUpperCase = /[A-Z]/.test(password.value);
+            const hasNumber = /[0-9]/.test(password.value);
+            
+            // Actualizar indicadores visuales
+            document.getElementById('length').className = password.value.length >= 8 ? 'text-success' : 'text-muted';
+            document.getElementById('uppercase').className = hasUpperCase ? 'text-success' : 'text-muted';
+            document.getElementById('number').className = hasNumber ? 'text-success' : 'text-muted';
+        }
+        
+        // Inicialización de tooltips
+        document.addEventListener('DOMContentLoaded', function() {
+            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+            
+            // Validación de formularios
+            (function () {
+                'use strict'
+                
+                // Obtener todos los formularios a los que queremos aplicar estilos de validación de Bootstrap personalizados
+                var forms = document.querySelectorAll('.needs-validation')
+                
+                // Bucle sobre ellos y evitar el envío
+                Array.prototype.slice.call(forms).forEach(function (form) {
+                    form.addEventListener('submit', function (event) {
+                        if (!form.checkValidity()) {
+                            event.preventDefault()
+                            event.stopPropagation()
+                        }
+                        
+                        form.classList.add('was-validated')
+                    }, false)
+                })
+            })()
+        });
+    </script>
+</body>
+</html>

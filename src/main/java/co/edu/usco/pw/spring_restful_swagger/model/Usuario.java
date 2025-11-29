@@ -1,30 +1,79 @@
 package co.edu.usco.pw.spring_restful_swagger.model;
 
-import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import co.edu.usco.pw.spring_restful_swagger.model.DetalleDoctor;
+import jakarta.persistence.*;
 import lombok.Data;
+import java.util.HashSet;
+import java.util.Set;
 
+/**
+ * Entidad que representa un usuario del sistema con roles administrativos,
+ * médicos o de paciente. Cada usuario posee credenciales y puede tener detalles
+ * adicionales según su rol (doctor o paciente).
+ */
 @Entity
 @Table(name = "usuarios")
 @Data
-@Schema(description = "Entidad que repersenta un usuario en el sistema.")
 public class Usuario {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	@Schema(description = "ID único del usuario (llave primaria)", example = "1", required = true)
-	private Long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-	@Schema(description = "Nombre del usuario", example = "Juan Pérez", required = true)
-	@Column(nullable = false)
-	private String nombre;
+    @Column(nullable = false, unique = true)
+    private String username;
 
-	@Schema(description = "Correo electrónico del usuario", example = "juan.perez@example.com", required = true)
-	@Column(nullable = false)
-	private String email;
+    @Column(nullable = false)
+    private String password;
+
+    @Column(nullable = false)
+    private String nombre;
+
+    /** Apellido del usuario */
+    @Column(nullable = false)
+    private String apellido;
+
+    /**
+     * Obtiene el nombre completo del usuario concatenando nombre y apellido.
+     * 
+     * @return el nombre completo del usuario
+     */
+    public String getNombreCompleto() {
+        return (nombre != null ? nombre : "") + " " + (apellido != null ? apellido : "");
+    }
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+            name = "usuarios_roles",
+            joinColumns = @JoinColumn(name = "usuario_id"),
+            inverseJoinColumns = @JoinColumn(name = "rol_id")
+    )
+    private Set<Rol> roles = new HashSet<>();
+
+    @OneToOne(mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private DetallePaciente detallePaciente;
+
+    /** Detalles adicionales si el usuario es doctor */
+    @OneToOne(mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private DetalleDoctor detalleDoctor;
+    
+    /**
+     * Agrega los detalles de paciente al usuario estableciendo la relación bidireccional.
+     * 
+     * @param detalle los detalles del paciente a agregar
+     */
+    public void agregarDetallePaciente(DetallePaciente detalle) {
+        detalle.setUsuario(this);
+        this.detallePaciente = detalle;
+    }
+
+    /**
+     * Agrega los detalles de doctor al usuario estableciendo la relación bidireccional.
+     * 
+     * @param detalle los detalles del doctor a agregar
+     */
+    public void agregarDetalleDoctor(DetalleDoctor detalle) {
+        detalle.setUsuario(this);
+        this.detalleDoctor = detalle;
+    }
 }

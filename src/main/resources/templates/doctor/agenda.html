@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Agenda - Panel del Doctor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/css/estilos.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="d-flex" id="wrapper">
+        <div class="border-end bg-white" id="sidebar-wrapper">
+            <div class="sidebar-heading border-bottom bg-primary text-white p-3">
+                <i class="fas fa-user-md me-2"></i>Panel del Doctor
+            </div>
+            <div class="list-group list-group-flush">
+                <a class="list-group-item list-group-item-action" th:href="@{/doctor/dashboard}">
+                    <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                </a>
+                <a class="list-group-item list-group-item-action active" th:href="@{/doctor/agenda}">
+                    <i class="far fa-calendar-alt me-2"></i>Mi Agenda
+                </a>
+                <a class="list-group-item list-group-item-action" th:href="@{/doctor/historial}">
+                    <i class="fas fa-history me-2"></i>Historial de Pacientes
+                </a>
+                <a class="list-group-item list-group-item-action" th:href="@{/doctor/perfil}">
+                    <i class="fas fa-user-cog me-2"></i>Mi Perfil
+                </a>
+                <form th:action="@{/logout}" method="post" class="list-group-item">
+                    <button type="submit" class="btn btn-link text-decoration-none p-0">
+                        <i class="fas fa-sign-out-alt me-2"></i>Cerrar Sesión
+                    </button>
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                </form>
+            </div>
+        </div>
+
+        <!-- Page Content -->
+        <div id="page-content-wrapper">
+            <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
+                <div class="container-fluid">
+                    <button class="btn btn-primary" id="sidebarToggle">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="ms-auto d-flex align-items-center">
+                        <span class="me-3" sec:authentication="name">Dr. Nombre Apellido</span>
+                        <img src="/img/default-avatar.png" alt="Avatar" class="rounded-circle" width="40" height="40">
+                    </div>
+                </div>
+            </nav>
+
+            <div class="container-fluid p-4">
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <span th:text="${success}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <span th:text="${error}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>Mi Agenda</h2>
+                    <div>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nuevoEventoModal">
+                            <i class="fas fa-plus me-2"></i>Nuevo Evento
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filtros -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <form class="row g-3" th:action="@{/doctor/agenda}" method="get">
+                            <div class="col-md-4">
+                                <label for="fecha" class="form-label">Fecha</label>
+                                <input type="date" name="fecha" class="form-control" id="fecha" th:value="${filtroFecha}">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="estado" class="form-label">Estado</label>
+                                <select name="estado" id="estado" class="form-select">
+                                    <option value="" th:selected="${filtroEstado == null or filtroEstado == ''}">Todos</option>
+                                    <option value="PENDIENTE" th:selected="${filtroEstado == 'PENDIENTE'}">Pendiente</option>
+                                    <option value="CONFIRMADA" th:selected="${filtroEstado == 'CONFIRMADA'}">Confirmada</option>
+                                    <option value="COMPLETADA" th:selected="${filtroEstado == 'COMPLETADA'}">Completada</option>
+                                    <option value="CANCELADA" th:selected="${filtroEstado == 'CANCELADA'}">Cancelada</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary me-2">
+                                    <i class="fas fa-search me-1"></i> Buscar
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" th:onclick="|window.location='@{/doctor/agenda}'|">
+                                    <i class="fas fa-undo me-1"></i> Limpiar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Calendario -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <div id="calendario" style="min-height: 600px;">
+                            <div th:if="${#lists.isEmpty(agendaCitas)}" class="text-center text-muted py-5">
+                                <i class="far fa-calendar-alt fa-4x mb-3"></i>
+                                <p>No hay citas programadas para mostrar.</p>
+                            </div>
+                            <div th:if="${!#lists.isEmpty(agendaCitas)}" class="row g-3">
+                                <div th:each="cita : ${agendaCitas}" class="col-md-4">
+                                    <div class="card border-primary h-100">
+                                        <div class="card-body">
+                                            <h6 class="card-title mb-1" th:text="${cita.paciente.nombre}"></h6>
+                                            <p class="card-text mb-1">
+                                                <strong th:text="${#temporals.format(cita.fecha, 'dd/MM/yyyy')}"></strong>
+                                                <span th:text="${#temporals.format(cita.hora, 'hh:mm a')}"></span>
+                                            </p>
+                                            <p class="card-text">
+                                                <span class="badge rounded-pill bg-info text-dark" th:text="${cita.estado}"></span>
+                                            </p>
+                                            <a class="stretched-link" th:href="@{/doctor/cita/{id}(id=${cita.id})}"></a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lista de Citas -->
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Próximas Citas</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>Hora</th>
+                                        <th>Paciente</th>
+                                        <th>Estado</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="cita : ${agendaCitas}">
+                                        <td th:text="${#temporals.format(cita.fecha, 'dd/MM/yyyy')}"></td>
+                                        <td th:text="${#temporals.format(cita.hora, 'hh:mm a')}"></td>
+                                        <td th:text="${cita.paciente.nombre}"></td>
+                                        <td>
+                                            <span class="badge"
+                                                  th:classappend="${cita.estado == T(co.edu.usco.pw.spring_restful_swagger.model.EstadoCita).PENDIENTE} ? ' bg-warning text-dark' :
+                                                                  (${cita.estado == T(co.edu.usco.pw.spring_restful_swagger.model.EstadoCita).CONFIRMADA} ? ' bg-success text-white' :
+                                                                   (${cita.estado == T(co.edu.usco.pw.spring_restful_swagger.model.EstadoCita).COMPLETADA} ? ' bg-primary text-white' :
+                                                                    ' bg-danger text-white'))">
+                                                <span th:text="${cita.estado}"></span>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <form th:action="@{/doctor/actualizar-estado/{id}(id=${cita.id})}" method="post" class="d-flex align-items-center gap-1">
+                                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                                <select name="estado" class="form-select form-select-sm">
+                                                    <option th:each="status : ${T(co.edu.usco.pw.spring_restful_swagger.model.EstadoCita).values()}"
+                                                            th:value="${status}" th:text="${status}"
+                                                            th:selected="${status == cita.estado}"></option>
+                                                </select>
+                                                <input type="hidden" name="origen" value="agenda" />
+                                                <button type="submit" class="btn btn-sm btn-outline-primary" title="Actualizar estado">
+                                                    <i class="fas fa-sync"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="p-3 text-muted" th:if="${#lists.isEmpty(agendaCitas)}">
+                                No hay citas programadas para los próximos días.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Eventos del doctor</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-striped mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Título</th>
+                                        <th>Fecha inicio</th>
+                                        <th>Fecha fin</th>
+                                        <th>Tipo</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="evento : ${eventos}">
+                                        <td th:text="${evento.titulo}"></td>
+                                        <td th:text="${#temporals.format(evento.fechaInicio, 'dd/MM/yyyy HH:mm')}"></td>
+                                        <td th:text="${#temporals.format(evento.fechaFin, 'dd/MM/yyyy HH:mm')}"></td>
+                                        <td th:text="${evento.tipo}"></td>
+                                        <td>
+                                            <details class="mt-1">
+                                                <summary class="btn btn-sm btn-outline-secondary mb-2">Editar</summary>
+                                                <form th:action="@{/doctor/eventos/editar}" method="post" class="d-flex flex-column gap-2">
+                                                    <input type="hidden" name="id" th:value="${evento.id}" />
+                                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                                    <div>
+                                                        <label class="form-label small mb-1">Título</label>
+                                                        <input type="text" class="form-control form-control-sm" name="titulo" th:value="${evento.titulo}" required />
+                                                    </div>
+                                                    <div>
+                                                        <label class="form-label small mb-1">Fecha inicio</label>
+                                                        <input type="datetime-local" class="form-control form-control-sm" name="fechaInicio" th:value="${#temporals.format(evento.fechaInicio, 'yyyy-MM-dd''T''HH:mm')}" th:attr="min=${minDateTime}" required />
+                                                    </div>
+                                                    <div>
+                                                        <label class="form-label small mb-1">Fecha fin</label>
+                                                        <input type="datetime-local" class="form-control form-control-sm" name="fechaFin" th:value="${#temporals.format(evento.fechaFin, 'yyyy-MM-dd''T''HH:mm')}" th:attr="min=${minDateTime}" required />
+                                                    </div>
+                                                    <div>
+                                                        <label class="form-label small mb-1">Tipo</label>
+                                                        <select name="tipo" class="form-select form-select-sm">
+                                                            <option value="consulta" th:selected="${evento.tipo == 'consulta'}">Consulta</option>
+                                                            <option value="reunion" th:selected="${evento.tipo == 'reunion'}">Reunión</option>
+                                                            <option value="capacitacion" th:selected="${evento.tipo == 'capacitacion'}">Capacitación</option>
+                                                            <option value="otro" th:selected="${evento.tipo == 'otro'}">Otro</option>
+                                                        </select>
+                                                    </div>
+                                                    <div>
+                                                        <label class="form-label small mb-1">Descripción</label>
+                                                        <textarea name="descripcion" class="form-control form-control-sm" rows="2" th:text="${evento.descripcion}"></textarea>
+                                                    </div>
+                                                    <button type="submit" class="btn btn-sm btn-primary">Guardar cambios</button>
+                                                </form>
+                                            </details>
+                                            <form th:action="@{/doctor/eventos/{id}/eliminar(id=${evento.id})}" method="post" class="mt-2">
+                                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div class="p-3 text-muted" th:if="${#lists.isEmpty(eventos)}">
+                                No se han registrado eventos personalizados aún.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Nuevo Evento -->
+    <div class="modal fade" id="nuevoEventoModal" tabindex="-1" aria-labelledby="nuevoEventoModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="nuevoEventoModalLabel">Nuevo Evento</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form th:action="@{/doctor/eventos/guardar}" method="post">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                        <div class="mb-3">
+                            <label for="tituloEvento" class="form-label">Título</label>
+                            <input name="titulo" type="text" class="form-control" id="tituloEvento" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="descripcionEvento" class="form-label">Descripción</label>
+                            <textarea name="descripcion" class="form-control" id="descripcionEvento" rows="3"></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="fechaInicio" class="form-label">Fecha de inicio</label>
+                                <input name="fechaInicio" type="datetime-local" class="form-control" id="fechaInicio" th:attr="min=${minDateTime}" required>
+                                <div class="form-text text-muted">No se permiten fechas ni horas anteriores al momento actual.</div>
+                                <div class="invalid-feedback">Fecha de inicio inválida.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="fechaFin" class="form-label">Fecha de fin</label>
+                                <input name="fechaFin" type="datetime-local" class="form-control" id="fechaFin" th:attr="min=${minDateTime}" required>
+                                <div class="form-text text-muted">No se permiten fechas ni horas anteriores al momento actual.</div>
+                                <div class="invalid-feedback">Fecha de fin inválida.</div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="tipoEvento" class="form-label">Tipo de evento</label>
+                            <select name="tipo" class="form-select" id="tipoEvento">
+                                <option value="consulta">Consulta</option>
+                                <option value="reunion">Reunión</option>
+                                <option value="capacitacion">Capacitación</option>
+                                <option value="otro">Otro</option>
+                            </select>
+                        </div>
+                        <div class="modal-footer px-0 border-0">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="submit" class="btn btn-primary">Guardar Evento</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Toggle sidebar
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            document.getElementById('wrapper').classList.toggle('toggled');
+        });
+
+        // Inicializar tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    </script>
+</body>
+</html>

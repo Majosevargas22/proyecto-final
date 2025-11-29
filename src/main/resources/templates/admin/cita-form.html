@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nueva Cita</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+  <link th:href="@{/css/estilos.css}" rel="stylesheet">
+</head>
+<body class="admin-dashboard">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="p-4">
+      <h4 class="text-center mb-4">
+        <i class="fas fa-hospital me-2"></i>Clínica
+      </h4>
+      <hr>
+      <ul class="nav flex-column">
+        <li class="nav-item">
+          <a class="nav-link text-white" th:href="@{/admin/dashboard}">
+            <i class="fas fa-tachometer-alt me-2"></i> Dashboard
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link text-white" th:href="@{/admin/usuarios}">
+            <i class="fas fa-users me-2"></i> Usuarios
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link text-white" th:href="@{/admin/servicios}">
+            <i class="fas fa-procedures me-2"></i> Servicios
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link text-white active" th:href="@{/admin/citas}">
+            <i class="fas fa-calendar-alt me-2"></i> Citas
+          </a>
+        </li>
+        <li class="nav-item mt-4">
+          <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn btn-outline-light w-100">
+              <i class="fas fa-sign-out-alt me-2"></i> Cerrar Sesión
+            </button>
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+          </form>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <div class="container-fluid px-4 py-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 th:text="${cita.id} != null ? 'Editar Cita' : 'Nueva Cita'">Nueva Cita</h3>
+        <a class="btn btn-outline-secondary" th:href="@{/admin/citas}">Volver</a>
+      </div>
+
+      <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+      <form th:action="@{/admin/citas/guardar}" method="post" th:object="${cita}">
+    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+    <input type="hidden" th:field="*{id}" />
+
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">Paciente</label>
+        <select class="form-select" name="pacienteId" required>
+          <option value="" th:if="${cita.paciente == null}" selected disabled>Seleccione...</option>
+          <option th:each="p : ${pacientes}"
+                  th:value="${p.id}"
+                  th:text="${p.nombre}"
+                  th:selected="${cita.paciente != null && p.id.equals(cita.paciente.id)}"></option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Doctor</label>
+        <select class="form-select" name="doctorId" required>
+          <option value="" th:if="${cita.doctor == null}" selected disabled>Seleccione...</option>
+          <option th:each="d : ${doctores}"
+                  th:value="${d.id}"
+                  th:text="${d.nombre}"
+                  th:selected="${cita.doctor != null && d.id.equals(cita.doctor.id)}"></option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Estado</label>
+        <select class="form-select" th:field="*{estado}">
+          <option th:each="e : ${estados}" th:value="${e}" th:text="${e}"></option>
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">Fecha</label>
+        <input type="date" class="form-control" th:field="*{fecha}" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Hora</label>
+        <input type="time" class="form-control" th:field="*{hora}" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Duración (minutos)</label>
+        <input id="duracionTotal" type="number" min="1" class="form-control" th:field="*{duracionMinutos}" required readonly>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Valor estimado</label>
+        <input id="valorTotal" type="number" step="0.01" class="form-control" th:field="*{valorEstimado}" readonly>
+      </div>
+
+      <div class="col-12">
+        <label class="form-label">Motivo</label>
+        <input type="text" class="form-control" th:field="*{motivo}">
+      </div>
+
+      <div class="col-12">
+        <label class="form-label">Observaciones</label>
+        <textarea rows="3" class="form-control" th:field="*{observaciones}"></textarea>
+      </div>
+
+      <div class="col-12">
+        <label class="form-label">Servicios</label>
+        <select id="serviciosSelect" class="form-select" name="serviciosIds" multiple size="6">
+          <option th:each="s : ${servicios}"
+                  th:value="${s.id}"
+                  th:text="${s.nombre}"
+                  th:attr="data-precio=${s.precio},data-duracion=${s.duracionMinutos}"></option>
+        </select>
+        <div class="form-text">Mantén Ctrl/⌘ para seleccionar varios.</div>
+      </div>
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Guardar</button>
+      <a th:href="@{/admin/citas}" class="btn btn-secondary">Cancelar</a>
+    </div>
+  </form>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  (function() {
+    const sel = document.getElementById('serviciosSelect');
+    const valor = document.getElementById('valorTotal');
+    const duracion = document.getElementById('duracionTotal');
+
+    function recalc() {
+      let totalPrecio = 0;
+      let totalMin = 0;
+      const selected = Array.from(sel.selectedOptions);
+      selected.forEach(opt => {
+        const p = parseFloat(opt.dataset.precio || '0');
+        const d = parseInt(opt.dataset.duracion || '0', 10);
+        if (!isNaN(p)) totalPrecio += p;
+        if (!isNaN(d)) totalMin += d;
+      });
+      valor.value = totalPrecio.toFixed(2);
+      // Si no hay servicios seleccionados, mantenemos el valor existente o 30 por defecto si está vacío
+      duracion.value = selected.length ? totalMin : (duracion.value || 30);
+    }
+
+    if (sel) {
+      sel.addEventListener('change', recalc);
+      // cálculo inicial por si viene con valores precargados
+      recalc();
+    }
+  })();
+</script>
+</body>
+</html>

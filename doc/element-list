@@ -1,0 +1,8 @@
+co.edu.usco.pw.spring_restful_swagger
+co.edu.usco.pw.spring_restful_swagger.config
+co.edu.usco.pw.spring_restful_swagger.controller
+co.edu.usco.pw.spring_restful_swagger.exception
+co.edu.usco.pw.spring_restful_swagger.model
+co.edu.usco.pw.spring_restful_swagger.repository
+co.edu.usco.pw.spring_restful_swagger.security
+co.edu.usco.pw.spring_restful_swagger.service
